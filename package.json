@@ -17,5 +17,10 @@
   "bugs": {
     "url": "https://github.com/LaoAronn/ungatekeep/issues"
   },
-  "homepage": "https://github.com/LaoAronn/ungatekeep#readme"
+  "homepage": "https://github.com/LaoAronn/ungatekeep#readme",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "private": true
 }
