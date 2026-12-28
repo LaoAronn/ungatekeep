@@ -4,8 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+    "dev": "concurrently -k -n WEB,API \"npm run dev:web\" \"npm run dev:api\"",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "dev:api": "npm run dev --workspace=apps/api",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck:api": "npm run typecheck --workspace=apps/api",
+    "start:api": "npm run start --workspace=apps/api"
+    },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/LaoAronn/ungatekeep.git"
@@ -29,11 +34,7 @@
     "helmet": "^9.0.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.12"
-  },
-  "scripts": {
-  "dev:web": "npm run dev --workspace=apps/web",
-  "dev:api": "npm run dev --workspace=apps/api",
-  "build": "npm run build --workspaces --if-present"
+    "@types/node": "^26.6.12",
+    "concurrently": "^10.1.0"
   }
 }
