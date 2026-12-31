@@ -1,0 +1,156 @@
+
+// Generator and datasource
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat         = "esm"
+  importFileExtension  = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Enum Definitions
+enum RestaurantCategory {
+  CAFE
+  DESSERT
+  RESTAURANT
+}
+
+enum GameStatus {
+  PLAYING
+  WON
+  LOST
+}
+
+enum RevealChoice {
+  UNGATEKEPT
+  GATEKEPT
+}
+
+// Restaurant Model
+model Restaurant {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug        String             @unique
+  name        String
+  category    RestaurantCategory
+  cuisine     String
+  country     String             @default("Canada")
+  city        String
+  neighbourhood String?
+
+  rating      Decimal?           @db.Decimal(2, 1)
+  priceLevel  Int?               @map("price_level")
+
+  latitude    Float?
+  longitude   Float?
+  address     String?
+
+  googleMapsUrl String?          @map("google_maps_url")
+  ratingCheckedAt DateTime?      @map("rating_checked_at") @db.Timestamptz(3)
+
+  isActive    Boolean            @default(true) @map("is_active")
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  photos      RestaurantPhoto[]
+  guesses     Guess[]
+
+  @@index([city, category, isActive])
+  @@map("restaurants")
+}
+
+
+// Restaurant Photo model 
+model RestaurantPhoto {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  restaurantId String  @map("restaurant_id") @db.Uuid
+  restaurant   Restaurant
+    @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+
+  storagePath  String   @unique @map("storage_path")
+  credit       String?
+  approved     Boolean  @default(false)
+
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  challenges   DailyChallenge[]
+
+  @@unique([id, restaurantId])
+  @@index([restaurantId])
+  @@map("restaurant_photos")
+}
+
+
+// Daily Challenge DB
+model DailyChallenge {
+  id            String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  restaurantId  String             @unique @map("restaurant_id") @db.Uuid
+  photoId       String             @map("photo_id") @db.Uuid
+
+  photo         RestaurantPhoto
+    @relation(fields: [photoId, restaurantId], references: [id, restaurantId], onDelete: Restrict)
+
+  challengeDate DateTime           @map("challenge_date") @db.Date
+  category      RestaurantCategory
+  city          String
+
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  sessions      GameSession[]
+
+  @@unique([challengeDate, category, city])
+  @@map("daily_challenges")
+}
+
+// Game Session DB 
+model GameSession {
+  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  challengeId  String       @map("challenge_id") @db.Uuid
+  challenge    DailyChallenge
+    @relation(fields: [challengeId], references: [id], onDelete: Restrict)
+
+  playerId     String       @map("player_id") @db.Uuid
+
+  status       GameStatus   @default(PLAYING)
+  revealChoice RevealChoice? @map("reveal_choice")
+
+  startedAt    DateTime     @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt  DateTime?    @map("completed_at") @db.Timestamptz(3)
+
+  guesses      Guess[]
+
+  @@unique([challengeId, playerId])
+  @@index([playerId])
+  @@index([challengeId, status])
+  @@map("game_sessions")
+}
+
+// Guess Model
+model Guess {
+  id           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+
+  sessionId    String      @map("session_id") @db.Uuid
+  session      GameSession
+    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  restaurantId String      @map("restaurant_id") @db.Uuid
+  restaurant   Restaurant
+    @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+
+  guessNumber  Int         @map("guess_number")
+  isCorrect    Boolean     @default(false) @map("is_correct")
+  feedback     Json
+
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([sessionId, guessNumber])
+  @@unique([sessionId, restaurantId])
+  @@map("guesses")
+}
+
+
+
