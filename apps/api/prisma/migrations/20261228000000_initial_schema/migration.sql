@@ -134,3 +134,95 @@ ALTER TABLE "guesses" ADD CONSTRAINT "guesses_session_id_fkey" FOREIGN KEY ("ses
 
 -- AddForeignKey
 ALTER TABLE "guesses" ADD CONSTRAINT "guesses_restaurant_id_fkey" FOREIGN KEY ("restaurant_id") REFERENCES "restaurants"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+
+ALTER TABLE public.restaurants
+ADD CONSTRAINT valid_rating
+CHECK (rating BETWEEN 0 AND 5);
+
+ALTER TABLE public.restaurants
+ADD CONSTRAINT valid_price_level
+CHECK (price_level BETWEEN 1 AND 4);
+
+ALTER TABLE public.restaurants
+ADD CONSTRAINT valid_latitude
+CHECK (latitude BETWEEN -90 AND 90);
+
+ALTER TABLE public.restaurants
+ADD CONSTRAINT valid_longitude
+CHECK (longitude BETWEEN -180 AND 180);
+
+ALTER TABLE public.restaurants
+ADD CONSTRAINT coordinates_pair
+CHECK (
+  (latitude IS NULL AND longitude IS NULL)
+  OR
+  (latitude IS NOT NULL AND longitude IS NOT NULL)
+);
+
+ALTER TABLE public.guesses
+ADD CONSTRAINT valid_guess_number
+CHECK (guess_number BETWEEN 1 AND 5);
+
+
+ALTER TABLE public.restaurants
+ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.restaurant_photos
+ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.daily_challenges
+ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.game_sessions
+ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE public.guesses
+ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE
+  public.restaurants,
+  public.restaurant_photos,
+  public.daily_challenges,
+  public.game_sessions,
+  public.guesses
+FROM PUBLIC, anon, authenticated;
+
+GRANT SELECT ON TABLE
+  public.restaurants,
+  public.restaurant_photos,
+  public.daily_challenges
+TO ungatekept_api;
+
+GRANT SELECT, INSERT, UPDATE ON TABLE
+  public.game_sessions,
+  public.guesses
+TO ungatekept_api;
+
+CREATE POLICY backend_restaurants
+ON public.restaurants
+FOR SELECT TO ungatekept_api
+USING (true);
+
+CREATE POLICY backend_photos
+ON public.restaurant_photos
+FOR SELECT TO ungatekept_api
+USING (true);
+
+CREATE POLICY backend_challenges
+ON public.daily_challenges
+FOR SELECT TO ungatekept_api
+USING (true);
+
+CREATE POLICY backend_sessions
+ON public.game_sessions
+FOR ALL TO ungatekept_api
+USING (true)
+WITH CHECK (true);
+
+CREATE POLICY backend_guesses
+ON public.guesses
+FOR ALL TO ungatekept_api
+USING (true)
+WITH CHECK (true);
+
